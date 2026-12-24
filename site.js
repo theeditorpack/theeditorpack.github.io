@@ -40,6 +40,14 @@
     $(".ingles-x", ing).addEventListener("click", () => { guarda("aviso-ingles", "fechado"); fechou = true; mostra(); });
     $(".ingles-ir", ing).addEventListener("click", e => { guarda("idioma", "en"); e.currentTarget.search = location.search; });
   }
+  /* fora do Brasil (pelo fuso do aparelho) a pagina em portugues mostra e vende a oferta em dolar */
+  let fuso = ""; try { fuso = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch {}
+  const brasil = /^(America\/(Sao_Paulo|Bahia|Fortaleza|Recife|Maceio|Belem|Araguaina|Santarem|Manaus|Cuiaba|Campo_Grande|Boa_Vista|Porto_Velho|Porto_Acre|Rio_Branco|Eirunepe|Noronha)|Brazil\/.+)$/;
+  if (fuso.includes("/") && !/^Etc\//.test(fuso) && !brasil.test(fuso)) {
+    $$("[data-fora]").forEach(a => { a.href = a.dataset.fora; });
+    const valor = $("[data-preco-fora]");
+    if (valor) { $$(".de, .desconto, .economia", valor).forEach(e => e.remove()); $(".preco span", valor).textContent = "$"; $(".preco strong", valor).textContent = valor.dataset.precoFora; }
+  }
   const campanha = [...new URLSearchParams(location.search)].filter(([k]) => /^(utm_|src$|sck$|fbclid$|gclid$)/.test(k));
   $$("[data-comprar]").forEach(a => {
     if (campanha.length) { const u = new URL(a.href); campanha.forEach(([k, v]) => u.searchParams.set(k, v)); a.href = u; }
