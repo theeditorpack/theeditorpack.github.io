@@ -178,6 +178,7 @@ button.trilha-topo:hover .trilha-clipe { transform: translateX(8px); }
 .preco { display: flex; align-items: center; gap: .9rem; margin: .5rem 0 .75rem; } .preco span { font: 800 3rem/1 var(--titulo); } .preco strong { font: 400 clamp(4.5rem, 9vw, 7rem)/1.3 var(--numeros); } .preco.sem { font: 800 2.6rem/1 var(--titulo); }
 .desconto { position: absolute; right: 4px; top: -4px; padding: .35rem .8rem; background: var(--rosa); font: 800 2.2rem/1 var(--titulo); transform: rotate(6deg); box-shadow: 0 -4px 0 var(--tinta), 0 4px 0 var(--tinta), 4px 0 0 var(--tinta), -4px 0 0 var(--tinta); }
 .economia { display: inline-block; padding: .4rem .9rem; background: var(--menta); font-weight: 700; border-radius: 4px; }
+.versao { margin-top: 1rem; font-size: .9375rem; }
 .selos { list-style: none; padding: 0; margin-top: .5rem; } .selos li { padding-left: 1.6rem; position: relative; margin-top: .35rem; font-weight: 500; } .selos li::before { content: ""; position: absolute; left: 2px; top: .35em; width: .45em; height: .8em; border: solid var(--azul); border-width: 0 4px 4px 0; transform: rotate(40deg); }
 
 /* duvidas, fim e rodape */
