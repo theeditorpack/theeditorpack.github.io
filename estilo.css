@@ -241,7 +241,7 @@ summary:hover { color: var(--azul-escuro); } details p { padding: 0 3rem 1.3rem 
   .bagunca { height: 400px; } .bagunca li { left: min(var(--x), 18%); font-size: .8125rem; } .bagunca li:nth-child(1) { top: 0; } .bagunca li:nth-child(2) { top: 13%; }
   .trilha-topo { grid-template-columns: minmax(0, 1fr); gap: .5rem; } .trilha-nome { display: flex; align-items: baseline; gap: .6rem; } .trilha-nome b { font-size: 1.7rem; } .trilha-clipe { height: 56px; } .trilha-clipe img { height: 44px; }
     .passos li { width: 86%; } .passo2 { margin-left: 7%; } .passo3 { margin-left: 14%; }
-  .exp-lista, .exp-preco { padding: 1.5rem 1.25rem; } .exp-preco .botao { width: calc(100% - 8px); padding-inline: 1rem; }
+  .exp-lista, .exp-preco { padding: 1.5rem 1.25rem; } .preco strong { font-size: clamp(2.5rem, 15vw, 4.5rem); } .preco span { font-size: 2.5rem; } .exp-preco .botao { width: calc(100% - 8px); padding-inline: 1rem; }
   .duvidas-grade { gap: 1.25rem; } .fim .botao { white-space: normal; } .rodape-linha { grid-template-columns: minmax(0, 1fr); gap: 1rem; } .rodape-linha > img { justify-self: start; }
 }
 @media (prefers-reduced-motion: reduce) {
