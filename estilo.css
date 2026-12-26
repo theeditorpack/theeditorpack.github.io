@@ -64,6 +64,16 @@ h2 { font-size: clamp(2.8rem, 5.8vw, 4.9rem); }
 .cor-presets { --c: var(--ambar); } .cor-fundos { --c: var(--azul); } .cor-efeitos { --c: var(--menta); } .cor-musicas { --c: var(--azul-claro); }
 .cor-imagens { --c: var(--rosa); } .cor-gifs { --c: var(--creme); } .cor-fontes { --c: var(--suave); }
 
+/* faixa de promocao; sai da tela com a rolagem e quando o menu do celular abre */
+.promo { background: var(--ambar); color: var(--tinta); }
+.promo .largura { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 1.25rem; padding: .3rem 0; text-align: center; }
+.promo p { font-weight: 500; line-height: 1.35; padding: .35rem 0; }
+.promo b { font-weight: 800; white-space: nowrap; }
+.promo a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; text-underline-offset: .3em; text-decoration-thickness: 2px; }
+.promo a:hover { text-decoration-thickness: 4px; }
+.promo :focus-visible { outline-color: var(--azul-escuro); outline-offset: 0; }
+.promo:has(~ .topo .menu.aberto) { display: none; }
+
 /* topo */
 .topo { position: sticky; top: 0; z-index: 30; background: var(--tinta); border-bottom: 2px solid var(--linha); }
 .topo-linha { display: flex; align-items: center; gap: 1.25rem; height: 72px; }
