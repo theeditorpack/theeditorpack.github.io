@@ -1,10 +1,8 @@
 /* Interacoes do site. Sem bibliotecas; funciona abrindo o index.html direto. */
 (() => {
   const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
-  const raiz = document.currentScript?.src.replace(/site\.js.*$/, "") || "";
   const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const guarda = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
-  const visto = (el, f, op = {}) => { if (!el) return; const o = new IntersectionObserver(es => es.forEach(e => f(e.isIntersecting, e)), op); o.observe(el); };
 
   /* medicao: so carrega se houver ID no config.json e a pessoa aceitar */
   const R = window.RASTREIO || {};
@@ -23,30 +21,18 @@
     aviso.addEventListener("click", e => { const v = e.target.dataset.cookie; if (!v) return; guarda("cookies", v); aviso.hidden = true; if (v === "sim") medir(); });
   }
 
-  /* idioma escolhido e links de compra com os parametros da campanha */
-  const atual = document.documentElement.lang.slice(0, 2), troca = $(".idioma");
-  if (troca) {
-    if (guarda("idioma") && guarda("idioma") !== atual && !document.referrer.startsWith(location.origin)) location.replace(troca.getAttribute("href") + location.search);
-    troca.addEventListener("click", () => { guarda("idioma", troca.dataset.idioma); troca.search = location.search; });
-  }
-  /* aviso em ingles, so na versao em portugues; some de vez ao fechar ou ao escolher um idioma */
-  const ing = $("#ingles");
-  if (ing && !guarda("idioma") && !guarda("aviso-ingles")) {
-    /* navegador em portugues: o aviso nunca fica por cima dos botoes de compra */
-    const cobre = new Set(); let pronto = false, fechou = false;
-    const mostra = () => { ing.hidden = !pronto || fechou || cobre.size > 0; };
-    if (/^pt/i.test(navigator.language)) [$(".hero .botao"), $("#oferta"), $(".fim .botao")].forEach(el => visto(el, v => { v ? cobre.add(el) : cobre.delete(el); mostra(); }));
-    setTimeout(() => { pronto = true; mostra(); }, 1200);
-    $(".ingles-x", ing).addEventListener("click", () => { guarda("aviso-ingles", "fechado"); fechou = true; mostra(); });
-    $(".ingles-ir", ing).addEventListener("click", e => { guarda("idioma", "en"); e.currentTarget.search = location.search; });
-  }
+  /* tema e idioma */
+  const html = document.documentElement;
+  $$(".tema").forEach(b => b.addEventListener("click", () => { const t = html.dataset.tema === "escuro" ? "claro" : "escuro"; html.dataset.tema = t; guarda("tema", t); }));
+  const troca = $(".idioma");
+  troca?.addEventListener("click", () => { guarda("idioma", troca.dataset.idioma); troca.search = location.search; });
+
   /* fora do Brasil (pelo fuso do aparelho) a pagina em portugues mostra e vende a oferta em dolar */
   let fuso = ""; try { fuso = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch {}
   const brasil = /^(America\/(Sao_Paulo|Bahia|Fortaleza|Recife|Maceio|Belem|Araguaina|Santarem|Manaus|Cuiaba|Campo_Grande|Boa_Vista|Porto_Velho|Porto_Acre|Rio_Branco|Eirunepe|Noronha)|Brazil\/.+)$/;
   if (fuso.includes("/") && !/^Etc\//.test(fuso) && !brasil.test(fuso)) {
     $$("[data-fora]").forEach(a => { a.href = a.dataset.fora; });
-    const valor = $("[data-preco-fora]");
-    if (valor) { $$(".de, .desconto, .economia", valor).forEach(e => e.remove()); $(".preco span", valor).textContent = "$"; $(".preco strong", valor).textContent = valor.dataset.precoFora; }
+    $$("[data-preco-fora]").forEach(p => { $("small", p).textContent = "$"; $("span", p).textContent = p.dataset.precoFora; p.classList.add("longo"); $$(".de").forEach(e => e.remove()); });
   }
   const campanha = [...new URLSearchParams(location.search)].filter(([k]) => /^(utm_|src$|sck$|fbclid$|gclid$)/.test(k));
   $$("[data-comprar]").forEach(a => {
@@ -54,85 +40,86 @@
     a.addEventListener("click", () => trackEvent("comprar", { local: a.dataset.comprar }));
   });
 
+  /* cupom: some sozinho depois da data */
+  const cupom = () => $$("[data-ate]").forEach(el => {
+    const h = Math.floor((Date.parse(el.dataset.ate) - Date.now()) / 36e5);
+    el.hidden = h < 0;
+    const f = $(".falta", el); if (f) f.textContent = h < 1 ? el.dataset.fim : h < 48 ? el.dataset.horas.replace("{n}", h) : el.dataset.dias.replace("{n}", Math.floor(h / 24));
+  });
+  cupom(); setInterval(cupom, 6e4);
+
   /* menu do celular */
   const hamb = $(".hamb"), menu = $("#menu");
-  const abreMenu = v => { menu.classList.toggle("aberto", v); hamb.setAttribute("aria-expanded", v); const t = hamb.getAttribute("aria-label"); if (v !== (hamb.dataset.estado === "1")) { hamb.setAttribute("aria-label", hamb.dataset.fechar); hamb.dataset.fechar = t; hamb.dataset.estado = v ? "1" : "0"; } document.documentElement.style.overflow = v ? "hidden" : ""; };
-  hamb?.addEventListener("click", () => abreMenu(hamb.getAttribute("aria-expanded") !== "true"));
-  menu?.addEventListener("click", e => e.target.closest("a") && abreMenu(false));
-  addEventListener("keydown", e => { if (e.key === "Escape" && menu?.classList.contains("aberto")) { abreMenu(false); hamb.focus(); } });
-  matchMedia("(min-width: 1000px)").addEventListener("change", () => abreMenu(false));
-  if (!$("#barra")) return;
+  const abreMenu = v => { if ((hamb.getAttribute("aria-expanded") === "true") === v) return; menu.classList.toggle("aberto", v); hamb.setAttribute("aria-expanded", v); const t = hamb.getAttribute("aria-label"); hamb.setAttribute("aria-label", hamb.dataset.fechar); hamb.dataset.fechar = t; };
+  hamb.addEventListener("click", () => abreMenu(hamb.getAttribute("aria-expanded") !== "true"));
+  menu.addEventListener("click", e => e.target.closest("a") && abreMenu(false));
+  addEventListener("keydown", e => { if (e.key === "Escape" && menu.classList.contains("aberto")) { abreMenu(false); hamb.focus(); } });
+  document.addEventListener("click", e => { if (!e.target.closest(".topo")) abreMenu(false); });
 
-  /* a pagina e a timeline: agulha e tempo seguem a rolagem */
-  const secoes = $$("[data-clipe]"), segs = $$("[data-seg]"), agulha = $("#agulha"), tempo = $("#tempo"), prog = $("#progresso");
-  let espera = false;
-  const rola = () => {
-    espera = false;
-    const max = document.documentElement.scrollHeight - innerHeight, y = scrollY, p = Math.min(1, Math.max(0, y / max));
-    const linha = y + 90, tops = secoes.map(s => s.getBoundingClientRect().top + y); tops[0] = 90;
-    let i = tops.findLastIndex(t => t <= linha); if (i < 0) i = 0;
-    const fim = tops[i + 1] ?? max + 90, q = Math.min(1, (linha - tops[i]) / Math.max(1, fim - tops[i]));
-    agulha.style.transform = `translateX(${(i + q) / secoes.length * 100}%)`;
-    segs.forEach((a, k) => k === i ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
-    prog.style.transform = `scaleX(${p})`;
-    const f = Math.round(p * 90 * 30), d = n => String(Math.floor(n)).padStart(2, "0");
-    tempo.textContent = `00:${d(f / 1800)}:${d(f / 30 % 60)}:${d(f % 30)}`;
-  };
-  addEventListener("scroll", () => { if (!espera) { espera = true; requestAnimationFrame(rola); } }, { passive: true });
-  addEventListener("resize", rola); rola();
-  const cm = $("#compra-movel"), tapa = new Set();
-  [$(".hero .botao"), $("#oferta")].forEach(el => visto(el, v => { v ? tapa.add(el) : tapa.delete(el); cm.classList.toggle("some", tapa.size > 0); }));
-
-  /* videos so rodam enquanto aparecem */
-  const pv = $("#p-video"), som = $("#som");
-  /* o navegador so toca sozinho sem som; ao ativar, o video recomeca para a narracao fazer sentido */
-  som?.addEventListener("click", () => {
-    pv.muted = !pv.muted; som.setAttribute("aria-pressed", !pv.muted); $("span", som).textContent = pv.muted ? som.dataset.ligar : som.dataset.desligar;
-    if (!pv.muted) { pv.currentTime = 0; pv.play().catch(() => {}); trackEvent("ouvir_video"); }
-  });
-  if (pv) { if (calmo) { pv.removeAttribute("autoplay"); pv.pause(); pv.controls = true; } else visto(pv, v => v ? pv.play().catch(() => {}) : pv.pause()); }
-  visto($(".faixa"), v => { if (!calmo) $$(".faixa video").forEach(x => v ? x.play().catch(() => {}) : x.pause()); }, { rootMargin: "150px" });
-
-  /* dificulta salvar as amostras: sem botao direito e sem arrastar imagem */
-  addEventListener("contextmenu", e => { if (!e.target.closest("input")) e.preventDefault(); });
-  addEventListener("dragstart", e => e.preventDefault());
+  /* dificulta salvar as amostras */
+  addEventListener("contextmenu", e => { if (e.target.closest("video, img, .card")) e.preventDefault(); });
+  addEventListener("dragstart", e => { if (e.target.closest?.("video, img")) e.preventDefault(); });
   $$("video").forEach(v => { v.disablePictureInPicture = true; v.disableRemotePlayback = true; });
+  const tr = $("#trilho");
+  if (!tr) return;
 
-  /* abas baguncadas viram uma caixa */
-  const bag = $(".bagunca");
-  const mede = () => $$("li", bag).forEach(l => { l.style.setProperty("--dx", bag.clientWidth / 2 - l.offsetLeft - l.offsetWidth / 2 + "px"); l.style.setProperty("--dy", bag.clientHeight / 2 - l.offsetTop - l.offsetHeight / 2 + "px"); });
-  let relogio;
-  visto(bag, v => { clearTimeout(relogio); if (v) relogio = setTimeout(() => { mede(); bag.classList.add("juntou"); }, calmo ? 0 : 1300); }, { threshold: .55 });
+  const fx = (el, nome) => { el.className = ""; void el.offsetWidth; el.className = "fx-" + nome; };
+  $$("[data-fx]").forEach(b => b.addEventListener("click", () => fx(b, b.dataset.fx)));
 
-  /* trilhas: abre uma por vez, numeros contam uma vez */
-  $$("button.trilha-topo").forEach(b => b.addEventListener("click", () => {
-    const t = b.closest(".trilha"), abre = !t.classList.contains("aberta"), antes = b.getBoundingClientRect().top;
-    $$(".trilha").forEach(x => { const v = x === t && abre; x.classList.toggle("aberta", v); $("button.trilha-topo", x)?.setAttribute("aria-expanded", v); });
-    scrollBy({ top: b.getBoundingClientRect().top - antes, behavior: "instant" });
-    if (abre) { trackEvent("abrir_trilha", { trilha: t.className }); if ($("#fundo-video", t)) mostraFundo(); }
-    rola();
+  /* fundos */
+  const F = JSON.parse($("#dados-fundos").textContent), M = tr.dataset.midia;
+  const ligaCartoes = () => $$(".card", tr).forEach(c => {
+    const liga = () => { if ($("video", c)) return; const v = Object.assign(document.createElement("video"), { muted: true, loop: true, playsInline: true, src: `${M}fundos/${c.dataset.s}.mp4` }); $("img", c).after(v); v.play().catch(() => {}); };
+    const des = () => $("video", c)?.remove();
+    c.onpointerenter = e => e.pointerType === "mouse" && liga(); c.onpointerleave = e => e.pointerType === "mouse" && des();
+    c.onclick = e => { if ($("video", c) && e.pointerType !== "mouse") des(); else liga(); };
+  });
+  ligaCartoes();
+  $$("[data-aba]").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.aba, f = F[k];
+    $$("[data-aba]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    giro++; tr.classList.remove("puxa");
+    tr.innerHTML = f.itens.map(([s, n]) => `<button type="button" class="card" data-s="${s}"><img src="${M}${f.pasta}/${s}.webp" alt=""><span>${n}</span></button>`).join("");
+    tr.scrollTo({ left: 0, behavior: "instant" }); $("#conta").textContent = f.n;
+    if (k === "animados") ligaCartoes();
   }));
-  const fmt = new Intl.NumberFormat(document.documentElement.lang, { useGrouping: "always" });
-  if (!calmo) $$("[data-conta]").forEach(b => { let ja = false; visto(b, v => {
-    if (!v || ja) return; ja = true; const n = +b.dataset.conta, t0 = performance.now();
-    const passo = t => { const p = Math.min(1, (t - t0) / 700); b.textContent = fmt.format(Math.round(n * (1 - (1 - p) ** 3))); if (p < 1) requestAnimationFrame(passo); }; requestAnimationFrame(passo);
-  }); });
 
-  /* fundos com troca de cor */
-  const fv = $("#fundo-video"), fi = $("#fundo-img"); let estilo = "xadrez", cor = "azul", fundoVisivel = false;
-  function mostraFundo() {
-    const m = raiz + "midia/", anim = $("[data-filtro][aria-pressed=true]")?.dataset.filtro === "animados"; fv.hidden = !anim; $("#amostras").hidden = !anim;
-    $$(".mini").forEach(b => b.classList.toggle("ativo", b.dataset.alvo === estilo));
-    if (!anim) { fv.pause(); fi.src = m + estilo + ".webp"; return; }
-    const b = `${m}fundos/${estilo}-${cor}`; fi.src = b + ".webp"; if (fv.dataset.b !== b) { fv.dataset.b = b; fv.poster = b + ".webp"; fv.src = b + ".mp4"; } if (!calmo && fundoVisivel) fv.play().catch(() => {});
-  }
-  if (fv) {
-    visto(fv.parentElement, v => { fundoVisivel = v; v ? mostraFundo() : fv.pause(); });
-    $$(".mini").forEach(b => b.addEventListener("click", () => { estilo = b.dataset.alvo; mostraFundo(); }));
-    $$("[data-cor]").forEach(b => b.addEventListener("click", () => { cor = b.dataset.cor; $$("[data-cor]").forEach(x => x.setAttribute("aria-pressed", x === b)); $$(".mini[data-tipo=animados] img").forEach(i => { i.src = raiz + "midia/fundos/" + i.parentElement.dataset.alvo + "-" + cor + "-p.webp"; }); mostraFundo(); }));
-    $$("[data-filtro]").forEach(b => b.addEventListener("click", () => { $$("[data-filtro]").forEach(x => x.setAttribute("aria-pressed", x === b)); $$(".mini").forEach(x => x.hidden = x.dataset.tipo !== b.dataset.filtro); estilo = $(`.mini[data-tipo="${b.dataset.filtro}"]`).dataset.alvo; mostraFundo(); }));
-  }
-  const ft = $("#fonte-texto"); ft?.addEventListener("input", () => $$("[data-fonte]").forEach(s => s.textContent = ft.value || ft.defaultValue));
+  /* arrastar com o mouse; no toque o navegador já rola sozinho */
+  let ini = null, andou = false, giro = 0;
+  tr.addEventListener("dragstart", e => e.preventDefault());
+  tr.addEventListener("pointerdown", e => { andou = false; if (e.pointerType === "mouse" && e.button === 0) ini = { x: e.clientX, s: tr.scrollLeft, ux: e.clientX, t: e.timeStamp, v: 0 }; });
+  addEventListener("pointermove", e => {
+    if (!ini) return;
+    const d = e.clientX - ini.x;
+    if (!andou && Math.abs(d) < 5) return;
+    andou = true; tr.classList.add("puxa"); tr.scrollLeft = ini.s - d;
+    const dt = Math.max(1, e.timeStamp - ini.t); ini.v = (e.clientX - ini.ux) / dt; ini.ux = e.clientX; ini.t = e.timeStamp;
+  });
+  const passo = () => tr.querySelector(".card").offsetWidth + parseFloat(getComputedStyle(tr).columnGap);
+  const vai = px => {
+    const alvo = Math.min(tr.scrollWidth - tr.clientWidth, Math.max(0, Math.round(px / passo()) * passo()));
+    const de = tr.scrollLeft, t0 = performance.now(), vez = ++giro;
+    tr.classList.add("puxa");
+    const anda = t => {
+      if (vez !== giro || ini) return;
+      const p = calmo ? 1 : Math.min(1, Math.max(0, (t - t0) / 420)); tr.scrollLeft = de + (alvo - de) * (1 - (1 - p) ** 3);
+      p < 1 ? requestAnimationFrame(anda) : tr.classList.remove("puxa");
+    };
+    requestAnimationFrame(anda);
+  };
+  const solta = () => { if (!ini) return; const v = ini.v; ini = null; if (andou) vai(tr.scrollLeft - v * 220); };
+  $$("[data-anda]").forEach(b => b.onclick = () => vai(tr.scrollLeft + b.dataset.anda * passo() * 2));
+  addEventListener("pointerup", solta); addEventListener("pointercancel", solta);
+  tr.addEventListener("click", e => { if (andou) { e.preventDefault(); e.stopPropagation(); } }, true);
 
-  visto($("#oferta"), v => { if (v && !window.viuOferta) { window.viuOferta = true; trackEvent("ver_oferta"); } });
+  /* mini player: toca ao abrir o site e pausa quando a pessoa sai da aba */
+  const mini = $("#mini"), mv = $("#m-video"), som = $("#m-som");
+  const toca = () => { if (!mini.hidden) mv.play().catch(() => {}); };
+  const mudo = v => { mv.muted = v; som.textContent = v ? som.dataset.ligar : som.dataset.desligar; som.setAttribute("aria-pressed", !v); };
+  som.addEventListener("click", () => { const liga = mv.muted; mudo(!liga); if (liga) { mv.currentTime = 0; trackEvent("ouvir_video"); } toca(); });
+  $("#m-tela").addEventListener("click", () => { mudo(false); toca(); (mv.requestFullscreen || mv.webkitEnterFullscreen)?.call(mv); });
+  $("#m-x").addEventListener("click", () => { mv.pause(); mini.hidden = true; });
+  document.addEventListener("visibilitychange", () => document.hidden ? mv.pause() : toca());
+  if (calmo) { mv.removeAttribute("autoplay"); mv.pause(); mv.controls = true; }
+  else $$("[data-auto]").forEach(v => new IntersectionObserver(e => e[0].isIntersecting ? v.play().catch(() => {}) : v.pause()).observe(v));
 })();
